@@ -34,7 +34,7 @@ function emailMarkup(title, message, booking, includeCustomerDetails = false) {
 export async function sendEmail({ to, subject, html, text }) {
   const apiKey = process.env.RESEND_API_KEY
   const from = process.env.EMAIL_FROM
-  if (!apiKey || !from) return { status: 'not_configured' }
+  if (!apiKey || !from) return { status: 'not_configured', reason: 'missing_configuration' }
 
   try {
     const response = await fetch(resendEndpoint, {
@@ -44,13 +44,20 @@ export async function sendEmail({ to, subject, html, text }) {
     })
     if (!response.ok) {
       const detail = await response.json().catch(() => ({}))
-      console.error('Email provider returned an error:', detail.message || response.status)
-      return { status: 'failed' }
+      const reason = response.status === 401 ? 'invalid_api_key'
+        : response.status === 403 ? 'sender_not_verified'
+          : response.status === 422 ? 'invalid_email_or_sender'
+            : response.status === 429 ? 'rate_limited'
+              : response.status >= 500 ? 'provider_unavailable' : 'provider_rejected'
+      // Log the provider's explanation for server-side diagnosis. Never send its raw
+      // response to the browser because it may contain customer or account details.
+      console.error('Email provider rejected the request:', { status: response.status, name: detail.name || 'unknown', message: detail.message || 'No details provided' })
+      return { status: 'failed', reason }
     }
     return { status: 'sent' }
   } catch (error) {
     console.error('Email provider request failed:', error instanceof Error ? error.message : 'network error')
-    return { status: 'failed' }
+    return { status: 'failed', reason: 'network_error' }
   }
 }
 

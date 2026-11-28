@@ -19,6 +19,19 @@ function isAuthorized(request) {
   return isOwnerToken(authorization.replace(/^Bearer\s+/i, ''))
 }
 
+function emailFailureMessage(reason) {
+  switch (reason) {
+    case 'missing_configuration': return 'Email is not configured in the deployment environment.'
+    case 'invalid_api_key': return 'The Resend API key was rejected. Check RESEND_API_KEY in Vercel.'
+    case 'sender_not_verified': return 'Resend rejected the sender. Verify the EMAIL_FROM domain in Resend and use that domain in Vercel.'
+    case 'invalid_email_or_sender': return 'Resend rejected the sender or recipient address. Check EMAIL_FROM and the customer email address.'
+    case 'rate_limited': return 'Resend is rate limiting email. Try again later.'
+    case 'network_error':
+    case 'provider_unavailable': return 'Resend is temporarily unavailable. Try again later.'
+    default: return 'Resend rejected the email. Check the server logs for its error details.'
+  }
+}
+
 export async function handleApiRequest(request) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204 })
   const url = new URL(request.url)
@@ -64,8 +77,8 @@ export async function handleApiRequest(request) {
     if (path.startsWith('/api/admin/') && !isAuthorized(request)) return json({ error: 'Owner sign-in required.' }, 401)
     if (request.method === 'POST' && path === '/api/admin/test-email') {
       const result = await sendTestEmail()
-      if (result.status === 'not_configured') return json({ error: 'Configure Resend and the shop notification email first.' }, 503)
-      if (result.status === 'failed') return json({ error: 'Resend could not deliver the test email.' }, 502)
+      if (result.status === 'not_configured') return json({ error: 'Configure RESEND_API_KEY, EMAIL_FROM and SHOP_NOTIFICATION_EMAIL in the deployment environment.' }, 503)
+      if (result.status === 'failed') return json({ error: emailFailureMessage(result.reason) }, 502)
       return json({ status: 'sent' })
     }
     if (request.method === 'GET' && path === '/api/admin/bookings') return json(await getBookings())
@@ -80,10 +93,21 @@ export async function handleApiRequest(request) {
       const booking = await updateBooking(id, input)
       const scheduleChanged = ['date', 'time', 'service', 'barber'].some(field => input[field] !== undefined && input[field] !== previous[field])
       let emailNotification = 'not_needed'
-      if (booking.email && input.status === 'Confirmed' && previous.status !== 'Confirmed') emailNotification = (await sendBookingEmail(booking, 'confirmed')).status
-      else if (booking.email && input.status === 'Cancelled' && previous.status !== 'Cancelled') emailNotification = (await sendBookingEmail(booking, 'cancelled')).status
-      else if (booking.email && scheduleChanged && booking.status === 'Confirmed') emailNotification = (await sendBookingEmail(booking, 'rescheduled')).status
-      return json({ ...booking, emailNotification })
+      let emailFailureReason
+      if (booking.email && input.status === 'Confirmed' && previous.status !== 'Confirmed') {
+        const result = await sendBookingEmail(booking, 'confirmed')
+        emailNotification = result.status
+        emailFailureReason = result.reason
+      } else if (booking.email && input.status === 'Cancelled' && previous.status !== 'Cancelled') {
+        const result = await sendBookingEmail(booking, 'cancelled')
+        emailNotification = result.status
+        emailFailureReason = result.reason
+      } else if (booking.email && scheduleChanged && booking.status === 'Confirmed') {
+        const result = await sendBookingEmail(booking, 'rescheduled')
+        emailNotification = result.status
+        emailFailureReason = result.reason
+      }
+      return json({ ...booking, emailNotification, emailFailureReason })
     }
     if (bookingMatch && request.method === 'DELETE') return await removeBooking(decodeURIComponent(bookingMatch[1]))
       ? json({ ok: true }) : json({ error: 'Booking not found.' }, 404)

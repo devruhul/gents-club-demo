@@ -22,6 +22,7 @@ export type Booking = {
   createdAt: string
   status?: BookingStatus
   emailNotification?: 'sent' | 'not_configured' | 'failed' | 'not_needed'
+  emailFailureReason?: string
   shopNotification?: 'sent' | 'not_configured' | 'failed'
 }
 

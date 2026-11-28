@@ -18,6 +18,19 @@ import { ServicesSection } from './components/sections/ServicesSection'
 import { TeamSection } from './components/sections/TeamSection'
 import { TrustStrip } from './components/sections/TrustStrip'
 
+function emailFailureHelp(reason?: string) {
+  switch (reason) {
+    case 'missing_configuration': return 'Set RESEND_API_KEY and EMAIL_FROM in Vercel, then redeploy.'
+    case 'invalid_api_key': return 'Resend rejected the API key; check RESEND_API_KEY in Vercel.'
+    case 'sender_not_verified': return 'Verify the EMAIL_FROM domain in Resend and set that sender in Vercel.'
+    case 'invalid_email_or_sender': return 'Check the sender and customer email addresses in Resend.'
+    case 'rate_limited': return 'Resend is rate limiting email; try again later.'
+    case 'network_error':
+    case 'provider_unavailable': return 'Resend is temporarily unavailable; try again later.'
+    default: return 'Check the backend logs and Resend account for details.'
+  }
+}
+
 const initialBookingForm: BookingFormValues = {
   name: '',
   phone: '',
@@ -164,7 +177,7 @@ export default function App() {
       setToast(updated.emailNotification === 'sent'
         ? `Booking marked ${status.toLowerCase()}; the customer was emailed.`
         : ['Confirmed', 'Cancelled'].includes(status)
-          ? `Booking marked ${status.toLowerCase()}. ${updated.emailNotification === 'failed' ? 'Customer email delivery failed.' : 'Customer email is not configured.'}`
+          ? `Booking marked ${status.toLowerCase()}. ${updated.emailNotification === 'failed' ? `Customer email failed: ${emailFailureHelp(updated.emailFailureReason)}` : 'Customer email is not configured.'}`
           : `Booking marked ${status.toLowerCase()}.`)
     } catch (error) {
       setToast(error instanceof Error ? error.message : 'Could not update booking.')
@@ -192,7 +205,7 @@ export default function App() {
       setToast(updated.emailNotification === 'sent'
         ? 'Booking updated; the customer was emailed.'
         : updated.emailNotification === 'failed'
-          ? 'Booking updated, but the customer email could not be delivered.'
+          ? `Booking updated, but customer email failed: ${emailFailureHelp(updated.emailFailureReason)}`
           : 'Booking updated.')
       return true
     } catch (error) {
