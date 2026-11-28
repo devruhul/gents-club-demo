@@ -1,6 +1,6 @@
 import { createServer } from 'node:http'
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
-import { addBooking, getBookings, getServices, removeBooking, removeService, saveService, updateBooking } from './store.mjs'
+import { addBooking, getAvailableSlots, getBookings, getServices, removeBooking, removeService, saveService, updateBooking } from './store.mjs'
 
 const port = Number(process.env.PORT || 3001)
 const sessions = new Map()
@@ -45,10 +45,15 @@ const server = createServer(async (req, res) => {
   try {
     if (req.method === 'GET' && path === '/api/health') return send(res, 200, { ok: true })
     if (req.method === 'GET' && path === '/api/services') return send(res, 200, await getServices())
+    if (req.method === 'GET' && path === '/api/availability') {
+      const { date, service, barber = 'Any available barber' } = Object.fromEntries(url.searchParams)
+      if (!date || !service) return send(res, 400, { error: 'Date and service are required.' })
+      return send(res, 200, { slots: await getAvailableSlots({ date, service, barber }) })
+    }
     if (req.method === 'POST' && path === '/api/bookings') {
       const input = await body(req)
       if (!input.name?.trim() || !input.phone?.trim() || !input.date || !input.time || !input.service) return send(res, 400, { error: 'Name, phone, service, date and time are required.' })
-      if (input.date < new Date().toISOString().slice(0, 10)) return send(res, 400, { error: 'Choose a future date.' })
+    if (input.date < new Date().toISOString().slice(0, 10)) return send(res, 400, { error: 'Choose a future date.' })
       const booking = await addBooking({ name: input.name.trim(), phone: input.phone.trim(), email: String(input.email || '').trim(), service: input.service, barber: input.barber || 'Any available barber', date: input.date, time: input.time, notes: String(input.notes || '').trim() })
       return send(res, 201, booking)
     }

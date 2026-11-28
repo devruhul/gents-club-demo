@@ -35,6 +35,7 @@ Run `npm run build`. The output is generated in `dist/`.
 - Responsive desktop/mobile navigation
 - Hero, about, service menu, category filters, gallery lightbox, team, reviews and contact/map sections
 - Booking request form with date validation
+- Live time-slot availability with server-side overlap checks across requested services and barber choices
 - Backend stored bookings and services
 - Owner dashboard for booking status, rescheduling, deletion and service creation/removal
 - Owner booking workflow with pending, confirmed, cancelled and completed statuses, plus editing and rescheduling
@@ -45,7 +46,7 @@ Run `npm run build`. The output is generated in `dist/`.
 Before selling/deploying for a real client:
 - Replace the local JSON data store with a managed database and configure persistent backups.
 - Add real email notifications and booking confirmations.
-- Add server-side slot availability and conflict checks.
+- Move slot reservations to a transactional managed database before running multiple backend instances.
 - Replace all placeholder business details, opening hours, prices, staff, testimonials and images with client-approved material.
 - Replace the demo map location and social links.
 - Add a privacy notice, cookie handling if required, accessibility review and real SEO/local business details.

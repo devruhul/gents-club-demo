@@ -45,8 +45,31 @@ function mutateStore(mutator) {
 export async function getServices() { return (await readStore()).services }
 export async function getBookings() { return (await readStore()).bookings }
 
+const bookingSlots = ['09:30','10:00','10:30','11:00','11:30','12:00','12:30','13:00','14:00','14:30','15:00','15:30','16:00','16:30','17:00','17:30']
+const minutes = time => { const [hours, mins] = time.split(':').map(Number); return hours * 60 + mins }
+const appointmentEnd = (booking, services) => minutes(booking.time) + (services.find(item => item.name === booking.service)?.duration ?? 30)
+const clashes = (candidate, booking, services) => {
+  if (booking.date !== candidate.date || booking.status === 'Cancelled' || booking.status === 'Completed') return false
+  const barberMatches = candidate.barber === 'Any available barber' || booking.barber === 'Any available barber' || booking.barber === candidate.barber
+  return barberMatches && minutes(candidate.time) < appointmentEnd(booking, services) && minutes(booking.time) < appointmentEnd(candidate, services)
+}
+
+export async function getAvailableSlots({ date, service, barber }) {
+  const store = await readStore()
+  const duration = store.services.find(item => item.name === service)?.duration ?? 30
+  const day = new Date(`${date}T00:00:00Z`).getUTCDay()
+  const open = day === 0 ? 600 : 570
+  const close = day === 0 ? 960 : 1080
+  return bookingSlots.filter(time => minutes(time) >= open && minutes(time) + duration <= close && !store.bookings.some(booking => clashes({ date, service, barber, time }, booking, store.services)))
+}
+
 export async function addBooking(booking) {
   return mutateStore(store => {
+    const duration = store.services.find(item => item.name === booking.service)?.duration ?? 30
+    const weekday = new Date(`${booking.date}T00:00:00Z`).getUTCDay()
+    const closing = weekday === 0 ? 960 : 1080
+    if (!bookingSlots.includes(booking.time) || minutes(booking.time) + duration > closing) throw Object.assign(new Error('That time is outside shop hours.'), { status: 400 })
+    if (store.bookings.some(existing => clashes(booking, existing, store.services))) throw Object.assign(new Error('That appointment time has just been taken. Please choose another time.'), { status: 409 })
     const item = { ...booking, id: crypto.randomUUID(), status: 'Pending', createdAt: new Date().toISOString() }
     store.bookings.unshift(item)
     return item

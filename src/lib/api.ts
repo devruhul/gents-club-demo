@@ -2,9 +2,9 @@ export class ApiError extends Error {
   constructor(message: string, readonly status: number) { super(message) }
 }
 
-export type Service = { id: number; name: string; detail: string; price: number; duration: number; category: string }
-export type BookingStatus = 'Pending' | 'Confirmed' | 'Cancelled' | 'Completed'
-export type Booking = { id: string; name: string; phone: string; email: string; service: string; barber: string; date: string; time: string; notes: string; createdAt: string; status?: BookingStatus }
+import type { Booking, Service } from '../types'
+
+export type { Booking, BookingStatus, Service } from '../types'
 
 async function request<T>(path: string, options: RequestInit = {}, token?: string): Promise<T> {
   let response: Response
@@ -23,6 +23,7 @@ async function request<T>(path: string, options: RequestInit = {}, token?: strin
 
 export const api = {
   services: () => request<Service[]>('/api/services'),
+  availability: (date: string, service: string, barber: string) => request<{ slots: string[] }>(`/api/availability?${new URLSearchParams({ date, service, barber })}`),
   createBooking: (booking: object) => request<Booking>('/api/bookings', { method: 'POST', body: JSON.stringify(booking) }),
   login: (password: string) => request<{ token: string }>('/api/admin/login', { method: 'POST', body: JSON.stringify({ password }) }),
   bookings: (token: string) => request<Booking[]>('/api/admin/bookings', {}, token),
