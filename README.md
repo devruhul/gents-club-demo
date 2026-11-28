@@ -1,14 +1,32 @@
-# The Gent's Club — React + TypeScript website demo
+# The Gent's Club — barbershop website
 
-A responsive, single-page barbershop website concept built with Vite, React, TypeScript and Lucide icons.
+A responsive barbershop website built with Vite, React, TypeScript and Lucide icons, with a small Node.js API for bookings and services.
 
 ## Run locally
-1. Install Node.js (LTS).
-2. Extract this folder.
-3. Open a terminal in this folder.
-4. Run `npm install`
-5. Run `npm run dev`
-6. Open the local URL printed by Vite.
+
+1. Install Node.js 20.12 or newer.
+2. Copy `.env.example` to `.env` and set a unique `ADMIN_PASSWORD`.
+3. In one terminal run `npm run server` to start the API at `http://localhost:3001`.
+4. In a second terminal run `npm install` and `npm run dev`.
+5. Open the local URL printed by Vite.
+
+The API creates `data/barbershop.json` on first run. That file is ignored by Git and should be stored on a persistent volume for a deployed demo.
+
+## Project structure
+
+- `src/` — React website and page styling.
+- `src/lib/api.ts` — typed browser client for the backend API.
+- `server/` — dependency-free Node API and JSON-file data store.
+- `data/` — local runtime data, created automatically and excluded from Git.
+
+## API scope
+
+- Public: `GET /api/health`, `GET /api/services`, `POST /api/bookings`.
+- Owner: `POST /api/admin/login`, `GET /api/admin/bookings`, booking update/delete, and service create/update/delete routes.
+- Owner routes require an eight-hour bearer session obtained with `ADMIN_PASSWORD`.
+- The Vite development server forwards `/api` requests to port 3001.
+
+This JSON-file store is a development foundation. A production deployment should move data to a managed database, use a persistent deployment setup, and add email delivery, availability conflict checks, request throttling and operational monitoring.
 
 ## Production build
 Run `npm run build`. The output is generated in `dist/`.
@@ -17,19 +35,17 @@ Run `npm run build`. The output is generated in `dist/`.
 - Responsive desktop/mobile navigation
 - Hero, about, service menu, category filters, gallery lightbox, team, reviews and contact/map sections
 - Booking request form with date validation
-- Local browser storage for demo bookings and service menu
-- Demo owner dashboard to view/delete booking requests and add/remove services
-- Demo owner booking workflow with pending, confirmed, cancelled and completed statuses, plus editing and rescheduling
+- Backend stored bookings and services
+- Owner dashboard for booking status, rescheduling, deletion and service creation/removal
+- Owner booking workflow with pending, confirmed, cancelled and completed statuses, plus editing and rescheduling
 - Basic page title, description and theme metadata
 - Click-to-call/phone display, Instagram link placeholder and Google Maps directions/embed
 
-## Demo access
-Client area password: `demo123`
-
 ## Important production work still required
-This is a front-end demo, not a production booking system. Booking data is stored only in the visitor's browser and is not sent to the business. The dashboard password is a demonstration gate, not secure authentication. Before selling/deploying for a real client:
-- Add a backend/database and secure owner authentication.
-- Add server-side booking validation, availability management, and real email notifications and booking confirmations. Dashboard status changes and edits currently stay in this browser and do not contact customers.
+Before selling/deploying for a real client:
+- Replace the local JSON data store with a managed database and configure persistent backups.
+- Add real email notifications and booking confirmations.
+- Add server-side slot availability and conflict checks.
 - Replace all placeholder business details, opening hours, prices, staff, testimonials and images with client-approved material.
 - Replace the demo map location and social links.
 - Add a privacy notice, cookie handling if required, accessibility review and real SEO/local business details.

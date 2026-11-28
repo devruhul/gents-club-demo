@@ -16,7 +16,7 @@ async function request<T>(path: string, options: RequestInit = {}, token?: strin
   } catch {
     throw new ApiError('The booking server is unavailable. Please try again shortly.', 0)
   }
-  const payload = await response.json().catch(() => ({}))
+  const payload: { error?: string } = await response.json().catch(() => ({}))
   if (!response.ok) throw new ApiError(payload.error || 'The request could not be completed.', response.status)
   return payload as T
 }
