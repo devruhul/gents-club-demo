@@ -2,6 +2,8 @@
 
 A responsive barbershop website built with Vite, React, TypeScript and Lucide icons, with a small Node.js API for bookings and services.
 
+Live demo: https://gents-club-demo.vercel.app/
+
 ## Run locally
 
 1. Install Node.js 20.12 or newer.
@@ -33,6 +35,7 @@ The API creates `data/barbershop.json` locally when Supabase is not configured. 
 - Owner test email: `POST /api/admin/test-email` sends a one-off message to `SHOP_NOTIFICATION_EMAIL`.
 - Owner routes require an eight-hour bearer session obtained with `ADMIN_PASSWORD`.
 - The Vite development server forwards `/api` requests to port 3001.
+- Production uses same-origin `/api` routes on the Vercel domain; `localhost:3001` is only for local development.
 - Transactional emails use the Resend REST API when its environment variables are configured.
 
 For Vercel, create a Supabase project, run `supabase/schema.sql` in its SQL editor, and configure `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_PASSWORD`, `AUTH_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, and `SHOP_NOTIFICATION_EMAIL` in the Vercel project settings. Use a sender address from a domain verified with Resend. The local JSON store is for development only.
