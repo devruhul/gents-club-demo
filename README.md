@@ -14,8 +14,13 @@ The API creates `data/barbershop.json` on first run. That file is ignored by Git
 
 ## Project structure
 
-- `src/` — React website and page styling.
+- `src/App.tsx` — page composition, shared app state and action handlers.
+- `src/components/` — reusable site chrome, booking and owner dashboard UI.
+- `src/components/sections/` — one component per major landing page section.
+- `src/data/shop.ts` — demo service catalogue, gallery assets and booking helpers.
+- `src/types/` — shared TypeScript domain and form types.
 - `src/lib/api.ts` — typed browser client for the backend API.
+- `src/styles.css` — formatted global and responsive styling.
 - `server/` — dependency-free Node API and JSON-file data store.
 - `data/` — local runtime data, created automatically and excluded from Git.
 
