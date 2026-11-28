@@ -24,7 +24,7 @@ export async function handleApiRequest(request) {
   const url = new URL(request.url)
   const path = url.pathname
   if (!isPersistentStoreReady() && path.startsWith('/api/') && path !== '/api/health' && path !== '/api/admin/test-email') {
-    return json({ error: 'Production database is not configured. Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.' }, 503)
+    return json({ error: 'Production database is not configured. Set SUPABASE_URL and SUPABASE_SECRET_KEY in Vercel.' }, 503)
   }
   try {
     if (request.method === 'GET' && (path === '/' || path === '/api')) return json({

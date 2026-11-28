@@ -12,16 +12,18 @@ const seedServices = [
   { id: 6, name: 'Junior Cut', detail: 'A patient, considered cut for under-16s.', price: 20, duration: 35, category: 'Hair' },
 ]
 let writeQueue = Promise.resolve()
-const hasDatabase = () => Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY)
+const supabaseSecretKey = () => process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY
+const hasDatabase = () => Boolean(process.env.SUPABASE_URL && supabaseSecretKey())
 export const isPersistentStoreReady = () => hasDatabase() || !process.env.VERCEL
 
 async function databaseRequest(path, { method = 'GET', body, prefer } = {}) {
   const base = process.env.SUPABASE_URL.replace(/\/$/, '')
+  const key = supabaseSecretKey()
   const response = await fetch(`${base}/rest/v1/${path}`, {
     method,
     headers: {
-      apikey: process.env.SUPABASE_SERVICE_ROLE_KEY,
-      Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
+      apikey: key,
+      ...(key.startsWith('sb_secret_') ? {} : { Authorization: `Bearer ${key}` }),
       'Content-Type': 'application/json',
       ...(prefer ? { Prefer: prefer } : {}),
     },

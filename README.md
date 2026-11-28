@@ -38,7 +38,7 @@ The API creates `data/barbershop.json` locally when Supabase is not configured. 
 - Production uses same-origin `/api` routes on the Vercel domain; `localhost:3001` is only for local development.
 - Transactional emails use the Resend REST API when its environment variables are configured.
 
-For Vercel, create a Supabase project, run `supabase/schema.sql` in its SQL editor, and configure `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_PASSWORD`, `AUTH_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, and `SHOP_NOTIFICATION_EMAIL` in the Vercel project settings. Use a sender address from a domain verified with Resend. The local JSON store is for development only.
+For Vercel, create a Supabase project, run `supabase/schema.sql` in its SQL editor, and configure `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `ADMIN_PASSWORD`, `AUTH_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, and `SHOP_NOTIFICATION_EMAIL` in the Vercel project settings. Use a sender address from a domain verified with Resend. The local JSON store is for development only.
 
 After the database and environment variables are configured, install the Vercel CLI, run `vercel login`, link this project with `vercel link`, then deploy with `vercel --prod`.
 
