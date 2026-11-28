@@ -2,6 +2,7 @@ import { ArrowUpRight, X } from 'lucide-react'
 import type { FormEvent } from 'react'
 import type { BookingFormValues, Service } from '../types'
 import { formatTimeSlot, getTodayDate } from '../data/shop'
+import { DatePicker } from './DatePicker'
 
 type BookingModalProps = {
   services: Service[]
@@ -27,12 +28,12 @@ export function BookingModal({ services, form, availableSlots, slotsLoading, ava
         <label>Your name<input required value={form.name} onChange={event => update('name', event.target.value)} placeholder="Full name" /></label>
         <div className="form-two">
           <label>Phone number<input required type="tel" value={form.phone} onChange={event => update('phone', event.target.value)} placeholder="07..." /></label>
-          <label>Email address<input type="email" value={form.email} onChange={event => update('email', event.target.value)} placeholder="you@example.com" /></label>
+          <label>Email address<input required type="email" value={form.email} onChange={event => update('email', event.target.value)} placeholder="you@example.com" /></label>
         </div>
         <label>Choose a service<select value={form.service} onChange={event => update('service', event.target.value)}>{services.map(service => <option key={service.id}>{service.name}</option>)}</select></label>
         <label>Preferred barber<select value={form.barber} onChange={event => update('barber', event.target.value)}><option>Any available barber</option><option>James</option><option>Malik</option></select></label>
         <div className="form-two">
-          <label>Choose a date<input required type="date" min={getTodayDate()} value={form.date} onChange={event => update('date', event.target.value)} /></label>
+          <label>Choose a date<DatePicker value={form.date} minDate={getTodayDate()} onChange={date => update('date', date)} /></label>
           <label>Available time<select required disabled={slotsLoading || availableSlots.length === 0} value={slotsLoading || availableSlots.length === 0 ? '' : form.time} onChange={event => update('time', event.target.value)}>
             {slotsLoading ? <option value="">Checking availability…</option> : availableSlots.length === 0 ? <option value="">{availabilityError ? 'Availability unavailable' : 'No times available'}</option> : availableSlots.map(slot => <option value={slot} key={slot}>{formatTimeSlot(slot)}</option>)}
           </select></label>

@@ -26,6 +26,7 @@ export const api = {
   availability: (date: string, service: string, barber: string) => request<{ slots: string[] }>(`/api/availability?${new URLSearchParams({ date, service, barber })}`),
   createBooking: (booking: object) => request<Booking>('/api/bookings', { method: 'POST', body: JSON.stringify(booking) }),
   login: (password: string) => request<{ token: string }>('/api/admin/login', { method: 'POST', body: JSON.stringify({ password }) }),
+  sendTestEmail: (token: string) => request<{ status: 'sent' }>('/api/admin/test-email', { method: 'POST' }, token),
   bookings: (token: string) => request<Booking[]>('/api/admin/bookings', {}, token),
   updateBooking: (token: string, id: string, updates: object) => request<Booking>(`/api/admin/bookings/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(updates) }, token),
   deleteBooking: (token: string, id: string) => request(`/api/admin/bookings/${encodeURIComponent(id)}`, { method: 'DELETE' }, token),

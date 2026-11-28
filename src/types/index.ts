@@ -21,6 +21,8 @@ export type Booking = {
   notes: string
   createdAt: string
   status?: BookingStatus
+  emailNotification?: 'sent' | 'not_configured' | 'failed' | 'not_needed'
+  shopNotification?: 'sent' | 'not_configured' | 'failed'
 }
 
 export type BookingFormValues = Omit<Booking, 'id' | 'createdAt' | 'status'>

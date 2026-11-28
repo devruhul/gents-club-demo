@@ -52,10 +52,18 @@ export default function App() {
   const [galleryImage, setGalleryImage] = useState<string | null>(null)
   const [serviceFilter, setServiceFilter] = useState('All')
   const [toast, setToast] = useState('')
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    try { return localStorage.getItem('gc-theme') === 'light' ? 'light' : 'dark' } catch { return 'dark' }
+  })
 
   useEffect(() => {
     localStorage.setItem('gc-services', JSON.stringify(services))
   }, [services])
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    try { localStorage.setItem('gc-theme', theme) } catch { /* Theme preference remains active for this visit. */ }
+  }, [theme])
 
   useEffect(() => {
     api.services().then(setServices).catch(() => {})
@@ -105,9 +113,13 @@ export default function App() {
     }
 
     try {
-      await api.createBooking(bookingForm)
+      const created = await api.createBooking(bookingForm)
       setBookingOpen(false)
-      setToast('Booking request sent to the shop. It is awaiting confirmation.')
+      setToast(created.emailNotification === 'sent'
+        ? 'Booking request sent. We emailed you a copy; the shop will confirm shortly.'
+        : created.emailNotification === 'failed'
+          ? 'Booking request saved, but the email could not be delivered.'
+          : 'Booking request sent. The shop will confirm shortly; email delivery is not configured yet.')
       setBookingForm({ ...initialBookingForm, date: getTodayDate() })
     } catch (error) {
       setToast(error instanceof Error ? error.message : 'Could not send booking request.')
@@ -128,11 +140,26 @@ export default function App() {
     }
   }
 
+  const sendTestEmail = async (): Promise<boolean> => {
+    try {
+      await api.sendTestEmail(adminToken)
+      setToast('Test email sent to the shop notification address.')
+      return true
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : 'Could not send test email.')
+      return false
+    }
+  }
+
   const updateBookingStatus = async (booking: Booking, status: BookingStatus) => {
     try {
       const updated = await api.updateBooking(adminToken, booking.id, { status })
       setBookings(current => current.map(item => item.id === updated.id ? updated : item))
-      setToast(`Booking marked ${status.toLowerCase()}.`)
+      setToast(updated.emailNotification === 'sent'
+        ? `Booking marked ${status.toLowerCase()}; the customer was emailed.`
+        : ['Confirmed', 'Cancelled'].includes(status)
+          ? `Booking marked ${status.toLowerCase()}. ${updated.emailNotification === 'failed' ? 'Customer email delivery failed.' : 'Customer email is not configured.'}`
+          : `Booking marked ${status.toLowerCase()}.`)
     } catch (error) {
       setToast(error instanceof Error ? error.message : 'Could not update booking.')
     }
@@ -156,7 +183,11 @@ export default function App() {
     try {
       const updated = await api.updateBooking(adminToken, booking.id, booking)
       setBookings(current => current.map(item => item.id === updated.id ? updated : item))
-      setToast('Booking updated.')
+      setToast(updated.emailNotification === 'sent'
+        ? 'Booking updated; the customer was emailed.'
+        : updated.emailNotification === 'failed'
+          ? 'Booking updated, but the customer email could not be delivered.'
+          : 'Booking updated.')
       return true
     } catch (error) {
       setToast(error instanceof Error ? error.message : 'Could not update booking.')
@@ -205,7 +236,7 @@ export default function App() {
   }
 
   return <div className="site-shell">
-    <Header onBook={() => openBooking()} onOpenAdmin={() => setAdminOpen(true)} />
+    <Header onBook={() => openBooking()} onOpenAdmin={() => setAdminOpen(true)} theme={theme} onToggleTheme={() => setTheme(current => current === 'dark' ? 'light' : 'dark')} />
     <main>
       <HeroSection onBook={() => openBooking()} />
       <TrustStrip />
@@ -237,6 +268,7 @@ export default function App() {
       services={services}
       onClose={() => setAdminOpen(false)}
       onLogin={login}
+      onTestEmail={sendTestEmail}
       onStatusChange={updateBookingStatus}
       onDeleteBooking={deleteBooking}
       onSaveBooking={saveBooking}

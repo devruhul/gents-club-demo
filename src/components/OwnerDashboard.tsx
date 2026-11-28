@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { ArrowUpRight, LogOut, Plus, Trash2, X } from 'lucide-react'
 import type { Booking, BookingStatus, Service, ServiceFormValues } from '../types'
 import { appointmentSlots, formatTimeSlot, getTodayDate } from '../data/shop'
+import { DatePicker } from './DatePicker'
 
 type OwnerDashboardProps = {
   isOpen: boolean
@@ -10,6 +11,7 @@ type OwnerDashboardProps = {
   services: Service[]
   onClose: () => void
   onLogin: (password: string) => Promise<boolean>
+  onTestEmail: () => Promise<boolean>
   onStatusChange: (booking: Booking, status: BookingStatus) => void
   onDeleteBooking: (id: string) => void
   onSaveBooking: (booking: Booking) => Promise<boolean>
@@ -27,6 +29,7 @@ export function OwnerDashboard(props: OwnerDashboardProps) {
   const [bookingDraft, setBookingDraft] = useState<Booking | null>(null)
   const [serviceDraft, setServiceDraft] = useState<Service | null>(null)
   const [newService, setNewService] = useState<ServiceFormValues>(emptyService)
+  const [sendingTestEmail, setSendingTestEmail] = useState(false)
 
   if (!props.isOpen) return null
 
@@ -61,7 +64,12 @@ export function OwnerDashboard(props: OwnerDashboardProps) {
           <div><b>{props.bookings.filter(booking => (booking.status ?? 'Pending') === 'Pending').length}</b><small>Awaiting confirmation</small></div>
           <div><b>{props.services.length}</b><small>Services listed</small></div>
         </div>
-        <p className="privacy-note">Updates are saved by the backend. Customer emails are not sent yet.</p>
+        <p className="privacy-note">Updates are saved by the backend. Booking emails use Resend when configured.</p>
+        <button className="text-button test-email-button" type="button" disabled={sendingTestEmail} onClick={async () => {
+          setSendingTestEmail(true)
+          await props.onTestEmail()
+          setSendingTestEmail(false)
+        }}>{sendingTestEmail ? 'Sending test email…' : 'Send test email to shop'}</button>
 
         <h3 className="admin-heading">Appointment requests</h3>
         {props.bookings.length === 0 ? <p className="empty-state">No requests yet. Try the booking form to see one here.</p> : props.bookings.map(booking => <article className="booking-row booking-row-card" key={booking.id}>
@@ -136,7 +144,7 @@ function BookingEditor({ booking, services, onChange, onCancel, onSave }: Bookin
     <label>Service<select value={booking.service} onChange={event => onChange({ ...booking, service: event.target.value })}>{services.map(service => <option key={service.id}>{service.name}</option>)}</select></label>
     <label>Barber<select value={booking.barber} onChange={event => onChange({ ...booking, barber: event.target.value })}><option>Any available barber</option><option>James</option><option>Malik</option></select></label>
     <div className="form-two">
-      <label>Date<input required type="date" min={getTodayDate()} value={booking.date} onChange={event => onChange({ ...booking, date: event.target.value })} /></label>
+      <label>Date<DatePicker value={booking.date} minDate={getTodayDate()} onChange={date => onChange({ ...booking, date })} /></label>
       <label>Time<select value={booking.time} onChange={event => onChange({ ...booking, time: event.target.value })}>{appointmentSlots.map(slot => <option key={slot} value={slot}>{formatTimeSlot(slot)}</option>)}</select></label>
     </div>
     <div className="edit-actions"><button type="submit" className="button button-gold">Save changes</button><button type="button" className="text-button" onClick={onCancel}>Discard</button></div>
