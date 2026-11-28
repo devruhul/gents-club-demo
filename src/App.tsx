@@ -101,7 +101,7 @@ export default function App() {
         if (!active) return
         setAvailableSlots([])
         if (error instanceof ApiError && error.status === 503) {
-          setAvailabilityError('The Vercel API is responding, but its booking database is not connected. Add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY to Vercel, then redeploy.')
+          setAvailabilityError('The Vercel API is responding, but its booking database is not connected. Add SUPABASE_URL and SUPABASE_SECRET_KEY to Vercel, then redeploy.')
         } else if (error instanceof ApiError && error.status === 404) {
           setAvailabilityError('The Vercel availability API route was not found. Redeploy the latest project files and check /api/health.')
         } else {

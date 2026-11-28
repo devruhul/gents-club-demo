@@ -12,7 +12,8 @@ const seedServices = [
   { id: 6, name: 'Junior Cut', detail: 'A patient, considered cut for under-16s.', price: 20, duration: 35, category: 'Hair' },
 ]
 let writeQueue = Promise.resolve()
-const supabaseSecretKey = () => process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY
+const supabaseSecretKey = () =>
+  process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SECRET_KEY;
 const hasDatabase = () => Boolean(process.env.SUPABASE_URL && supabaseSecretKey())
 export const isPersistentStoreReady = () => hasDatabase() || !process.env.VERCEL
 
