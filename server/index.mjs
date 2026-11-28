@@ -43,6 +43,18 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`)
   const path = url.pathname
   try {
+    if (req.method === 'GET' && (path === '/' || path === '/api')) return send(res, 200, {
+      name: "The Gent's Club API",
+      status: 'online',
+      routes: {
+        health: 'GET /api/health',
+        services: 'GET /api/services',
+        availability: 'GET /api/availability?date=YYYY-MM-DD&service=Service%20Name&barber=Any%20available%20barber',
+        createBooking: 'POST /api/bookings',
+        ownerLogin: 'POST /api/admin/login',
+        ownerBookings: 'GET /api/admin/bookings',
+      },
+    })
     if (req.method === 'GET' && path === '/api/health') return send(res, 200, { ok: true })
     if (req.method === 'GET' && path === '/api/services') return send(res, 200, await getServices())
     if (req.method === 'GET' && path === '/api/availability') {
@@ -86,7 +98,7 @@ const server = createServer(async (req, res) => {
       return send(res, 200, service)
     }
     if (serviceMatch && req.method === 'DELETE') return await removeService(serviceMatch[1]) ? send(res, 200, { ok: true }) : send(res, 404, { error: 'Service not found.' })
-    return send(res, 404, { error: 'Not found.' })
+    return send(res, 404, { error: 'API route not found.', hint: 'Open / for the API route list.' })
   } catch (error) {
     console.error(error)
     return send(res, error.status || 500, { error: error.status ? error.message : 'Server error.' })

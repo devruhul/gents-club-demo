@@ -44,6 +44,7 @@ export default function App() {
   const [bookingForm, setBookingForm] = useState<BookingFormValues>(initialBookingForm)
   const [availableSlots, setAvailableSlots] = useState<string[]>([])
   const [slotsLoading, setSlotsLoading] = useState(false)
+  const [availabilityError, setAvailabilityError] = useState('')
   const [bookingOpen, setBookingOpen] = useState(false)
   const [adminOpen, setAdminOpen] = useState(false)
   const [adminToken, setAdminToken] = useState('')
@@ -65,6 +66,7 @@ export default function App() {
 
     let active = true
     setSlotsLoading(true)
+    setAvailabilityError('')
     api.availability(bookingForm.date, bookingForm.service, bookingForm.barber)
       .then(({ slots }) => {
         if (!active) return
@@ -74,7 +76,11 @@ export default function App() {
           time: slots.includes(current.time) ? current.time : (slots[0] ?? ''),
         }))
       })
-      .catch(() => { if (active) setAvailableSlots([]) })
+      .catch(() => {
+        if (!active) return
+        setAvailableSlots([])
+        setAvailabilityError('Could not load times. Make sure the booking server is running, then try again.')
+      })
       .finally(() => { if (active) setSlotsLoading(false) })
 
     return () => { active = false }
@@ -218,6 +224,7 @@ export default function App() {
       form={bookingForm}
       availableSlots={availableSlots}
       slotsLoading={slotsLoading}
+      availabilityError={availabilityError}
       onChange={setBookingForm}
       onSubmit={submitBooking}
       onClose={() => setBookingOpen(false)}

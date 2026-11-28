@@ -26,7 +26,7 @@ The API creates `data/barbershop.json` on first run. That file is ignored by Git
 
 ## API scope
 
-- Public: `GET /api/health`, `GET /api/services`, `POST /api/bookings`.
+- Public: `GET /` (API route list), `GET /api/health`, `GET /api/services`, `GET /api/availability`, `POST /api/bookings`.
 - Owner: `POST /api/admin/login`, `GET /api/admin/bookings`, booking update/delete, and service create/update/delete routes.
 - Owner routes require an eight-hour bearer session obtained with `ADMIN_PASSWORD`.
 - The Vite development server forwards `/api` requests to port 3001.

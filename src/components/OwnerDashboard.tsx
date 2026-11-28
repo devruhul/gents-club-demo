@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { ArrowUpRight, LogOut, Plus, Trash2, X } from 'lucide-react'
 import type { Booking, BookingStatus, Service, ServiceFormValues } from '../types'
-import { appointmentSlots, getTodayDate } from '../data/shop'
+import { appointmentSlots, formatTimeSlot, getTodayDate } from '../data/shop'
 
 type OwnerDashboardProps = {
   isOpen: boolean
@@ -137,7 +137,7 @@ function BookingEditor({ booking, services, onChange, onCancel, onSave }: Bookin
     <label>Barber<select value={booking.barber} onChange={event => onChange({ ...booking, barber: event.target.value })}><option>Any available barber</option><option>James</option><option>Malik</option></select></label>
     <div className="form-two">
       <label>Date<input required type="date" min={getTodayDate()} value={booking.date} onChange={event => onChange({ ...booking, date: event.target.value })} /></label>
-      <label>Time<select value={booking.time} onChange={event => onChange({ ...booking, time: event.target.value })}>{appointmentSlots.map(slot => <option key={slot}>{slot}</option>)}</select></label>
+      <label>Time<select value={booking.time} onChange={event => onChange({ ...booking, time: event.target.value })}>{appointmentSlots.map(slot => <option key={slot} value={slot}>{formatTimeSlot(slot)}</option>)}</select></label>
     </div>
     <div className="edit-actions"><button type="submit" className="button button-gold">Save changes</button><button type="button" className="text-button" onClick={onCancel}>Discard</button></div>
   </form>
