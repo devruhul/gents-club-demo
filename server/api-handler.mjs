@@ -32,7 +32,7 @@ export async function handleApiRequest(request) {
       status: 'online',
       routes: ['GET /api/health', 'GET /api/services', 'GET /api/availability', 'POST /api/bookings', 'POST /api/admin/login', 'GET /api/admin/bookings'],
     })
-    if (request.method === 'GET' && path === '/api/health') return json({ ok: true })
+    if (request.method === 'GET' && path === '/api/health') return json({ ok: true, storageConfigured: isPersistentStoreReady() })
     if (request.method === 'GET' && path === '/api/services') return json(await getServices())
     if (request.method === 'GET' && path === '/api/availability') {
       const { date, service, barber = 'Any available barber' } = Object.fromEntries(url.searchParams)

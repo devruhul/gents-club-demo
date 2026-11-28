@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { CalendarDays, CheckCircle2 } from 'lucide-react'
-import { api } from './lib/api'
+import { ApiError, api } from './lib/api'
 import { initialServices, getTodayDate } from './data/shop'
 import type { Booking, BookingFormValues, BookingStatus, Service, ServiceFormValues } from './types'
 import { BookingModal } from './components/BookingModal'
@@ -84,10 +84,16 @@ export default function App() {
           time: slots.includes(current.time) ? current.time : (slots[0] ?? ''),
         }))
       })
-      .catch(() => {
+      .catch(error => {
         if (!active) return
         setAvailableSlots([])
-        setAvailabilityError('Could not load times. Make sure the booking server is running, then try again.')
+        if (error instanceof ApiError && error.status === 503) {
+          setAvailabilityError('The Vercel API is responding, but its booking database is not connected. Add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY to Vercel, then redeploy.')
+        } else if (error instanceof ApiError && error.status === 404) {
+          setAvailabilityError('The Vercel availability API route was not found. Redeploy the latest project files and check /api/health.')
+        } else {
+          setAvailabilityError(error instanceof Error ? error.message : 'Could not load appointment times.')
+        }
       })
       .finally(() => { if (active) setSlotsLoading(false) })
 
