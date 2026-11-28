@@ -2,7 +2,7 @@ node_modules/
 dist/
 .vercel/
 .env
-data/
+/data/
 
 # Added by ggshield
 .cache_ggshield
