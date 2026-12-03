@@ -4,6 +4,16 @@ A responsive barbershop website built with Vite, React, TypeScript and Lucide ic
 
 Live demo: https://gents-club-demo.vercel.app/
 
+## Visual preview
+
+Screenshots of the actual homepage and authenticated owner dashboard:
+
+| Homepage | Owner dashboard |
+| --- | --- |
+| <img src="docs/screenshots/homepage.png" alt="The Gent's Club website homepage" width="100%" /> | <img src="docs/screenshots/owner-dashboard.png" alt="Authenticated owner dashboard with demo booking data" width="100%" /> |
+
+The dashboard screenshot uses fictional preview data.
+
 ## Run locally
 
 1. Install Node.js 20.12 or newer.
