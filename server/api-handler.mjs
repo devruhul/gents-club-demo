@@ -22,13 +22,13 @@ function isAuthorized(request) {
 function emailFailureMessage(reason) {
   switch (reason) {
     case 'missing_configuration': return 'Email is not configured in the deployment environment.'
-    case 'invalid_api_key': return 'The Resend API key was rejected. Check RESEND_API_KEY in Vercel.'
-    case 'sender_not_verified': return 'Resend rejected the sender. Verify the EMAIL_FROM domain in Resend and use that domain in Vercel.'
-    case 'invalid_email_or_sender': return 'Resend rejected the sender or recipient address. Check EMAIL_FROM and the customer email address.'
-    case 'rate_limited': return 'Resend is rate limiting email. Try again later.'
+    case 'invalid_credentials': return 'EmailJS rejected the credentials. Check the EmailJS public/private keys in Vercel.'
+    case 'account_rejected': return 'EmailJS rejected this account or template request. Check your EmailJS dashboard settings.'
+    case 'invalid_template_or_recipient': return 'EmailJS rejected the template or recipient. Check the EmailJS template fields and email address.'
+    case 'rate_limited': return 'EmailJS is rate limiting email. Try again shortly.'
     case 'network_error':
-    case 'provider_unavailable': return 'Resend is temporarily unavailable. Try again later.'
-    default: return 'Resend rejected the email. Check the server logs for its error details.'
+    case 'provider_unavailable': return 'EmailJS is temporarily unavailable. Try again later.'
+    default: return 'EmailJS rejected the email. Check the server logs for details.'
   }
 }
 
@@ -83,7 +83,7 @@ export async function handleApiRequest(request) {
     if (path.startsWith('/api/admin/') && !isAuthorized(request)) return json({ error: 'Owner sign-in required.' }, 401)
     if (request.method === 'POST' && path === '/api/admin/test-email') {
       const result = await sendTestEmail()
-      if (result.status === 'not_configured') return json({ error: 'Configure RESEND_API_KEY, EMAIL_FROM and SHOP_NOTIFICATION_EMAIL in the deployment environment.' }, 503)
+      if (result.status === 'not_configured') return json({ error: 'Configure EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, EMAILJS_PUBLIC_KEY and SHOP_NOTIFICATION_EMAIL in the deployment environment.' }, 503)
       if (result.status === 'failed') return json({ error: emailFailureMessage(result.reason) }, 502)
       return json({ status: 'sent' })
     }

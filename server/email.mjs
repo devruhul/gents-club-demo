@@ -1,4 +1,7 @@
-const resendEndpoint = 'https://api.resend.com/emails'
+const emailJsEndpoint = 'https://api.emailjs.com/api/v1.0/email/send'
+const minimumSendIntervalMs = 1_050
+let emailQueue = Promise.resolve()
+let lastSendStartedAt = 0
 
 function escapeHtml(value = '') {
   return String(value).replace(/[&<>"']/g, character => ({
@@ -31,34 +34,57 @@ function emailMarkup(title, message, booking, includeCustomerDetails = false) {
   return `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#24211b"><div style="background:#171612;padding:24px;color:#f4efe5"><p style="margin:0 0 8px;color:#c8a66a;letter-spacing:2px;font-size:11px">THE GENT'S CLUB</p><h1 style="margin:0;font-size:25px;font-weight:500">${escapeHtml(title)}</h1></div><div style="padding:24px;background:#fffdf8"><p style="line-height:1.6">${escapeHtml(message)}</p><table style="width:100%;border-collapse:collapse">${rows}</table><p style="margin:22px 0 0;color:#68645d;font-size:13px">Need help? Reply to this email or call the shop.</p></div></div>`
 }
 
-export async function sendEmail({ to, subject, html, text }) {
-  const apiKey = process.env.RESEND_API_KEY
-  const from = process.env.EMAIL_FROM
-  if (!apiKey || !from) return { status: 'not_configured', reason: 'missing_configuration' }
+function queueSend(send) {
+  const result = emailQueue.then(async () => {
+    const waitMs = Math.max(0, minimumSendIntervalMs - (Date.now() - lastSendStartedAt))
+    if (waitMs) await new Promise(resolve => setTimeout(resolve, waitMs))
+    lastSendStartedAt = Date.now()
+    return send()
+  })
+  emailQueue = result.catch(() => {})
+  return result
+}
 
-  try {
-    const response = await fetch(resendEndpoint, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from, to: [to], subject, html, text }),
-    })
-    if (!response.ok) {
-      const detail = await response.json().catch(() => ({}))
-      const reason = response.status === 401 ? 'invalid_api_key'
-        : response.status === 403 ? 'sender_not_verified'
-          : response.status === 422 ? 'invalid_email_or_sender'
-            : response.status === 429 ? 'rate_limited'
-              : response.status >= 500 ? 'provider_unavailable' : 'provider_rejected'
-      // Log the provider's explanation for server-side diagnosis. Never send its raw
-      // response to the browser because it may contain customer or account details.
-      console.error('Email provider rejected the request:', { status: response.status, name: detail.name || 'unknown', message: detail.message || 'No details provided' })
-      return { status: 'failed', reason }
+function failureReason(status) {
+  if (status === 401) return 'invalid_credentials'
+  if (status === 403) return 'account_rejected'
+  if (status === 422) return 'invalid_template_or_recipient'
+  if (status === 429) return 'rate_limited'
+  if (status >= 500) return 'provider_unavailable'
+  return 'provider_rejected'
+}
+
+export async function sendEmail({ to, subject, html, text }) {
+  const serviceId = process.env.EMAILJS_SERVICE_ID
+  const templateId = process.env.EMAILJS_TEMPLATE_ID
+  const publicKey = process.env.EMAILJS_PUBLIC_KEY
+  const privateKey = process.env.EMAILJS_PRIVATE_KEY
+  if (!serviceId || !templateId || !publicKey) return { status: 'not_configured', reason: 'missing_configuration' }
+
+  return queueSend(async () => {
+    try {
+      const response = await fetch(emailJsEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          service_id: serviceId,
+          template_id: templateId,
+          user_id: publicKey,
+          ...(privateKey ? { accessToken: privateKey } : {}),
+          template_params: { to_email: to, subject, html_content: html, message: text },
+        }),
+      })
+      if (!response.ok) {
+        const reason = failureReason(response.status)
+        console.error('EmailJS rejected the request:', { status: response.status, reason })
+        return { status: 'failed', reason }
+      }
+      return { status: 'sent' }
+    } catch (error) {
+      console.error('EmailJS request failed:', error instanceof Error ? error.message : 'network error')
+      return { status: 'failed', reason: 'network_error' }
     }
-    return { status: 'sent' }
-  } catch (error) {
-    console.error('Email provider request failed:', error instanceof Error ? error.message : 'network error')
-    return { status: 'failed', reason: 'network_error' }
-  }
+  })
 }
 
 export async function sendBookingEmail(booking, kind) {
@@ -94,7 +120,7 @@ export async function sendTestEmail() {
   return sendEmail({
     to,
     subject: "Test email · The Gent's Club",
-    html: '<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#24211b"><div style="background:#171612;padding:24px;color:#f4efe5"><p style="margin:0 0 8px;color:#c8a66a;letter-spacing:2px;font-size:11px">THE GENT\'S CLUB</p><h1 style="margin:0;font-size:25px;font-weight:500">Email is connected.</h1></div><div style="padding:24px;background:#fffdf8"><p>This test confirms that the booking website can send email through Resend.</p></div></div>',
-    text: "Email is connected. This test confirms that The Gent's Club website can send email through Resend.",
+    html: '<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#24211b"><div style="background:#171612;padding:24px;color:#f4efe5"><p style="margin:0 0 8px;color:#c8a66a;letter-spacing:2px;font-size:11px">THE GENT\'S CLUB</p><h1 style="margin:0;font-size:25px;font-weight:500">Email is connected.</h1></div><div style="padding:24px;background:#fffdf8"><p>This test confirms that the booking website can send email through EmailJS.</p></div></div>',
+    text: "Email is connected. This test confirms that The Gent's Club website can send email through EmailJS.",
   })
 }

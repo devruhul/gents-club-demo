@@ -64,7 +64,7 @@ export function OwnerDashboard(props: OwnerDashboardProps) {
           <div><b>{props.bookings.filter(booking => (booking.status ?? 'Pending') === 'Pending').length}</b><small>Awaiting confirmation</small></div>
           <div><b>{props.services.length}</b><small>Services listed</small></div>
         </div>
-        <p className="privacy-note">Updates are saved by the backend. Booking emails use Resend when configured.</p>
+        <p className="privacy-note">Updates are saved by the backend. Booking emails use EmailJS when configured.</p>
         <button className="text-button test-email-button" type="button" disabled={sendingTestEmail} onClick={async () => {
           setSendingTestEmail(true)
           await props.onTestEmail()

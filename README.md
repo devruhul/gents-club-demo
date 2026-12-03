@@ -7,7 +7,7 @@ Live demo: https://gents-club-demo.vercel.app/
 ## Run locally
 
 1. Install Node.js 20.12 or newer.
-2. If `.env` does not exist, copy `.env.example` to `.env`; set a unique `ADMIN_PASSWORD` and the email settings you want to use.
+2. If `.env` does not exist, copy `.env.example` to `.env`; set a unique `ADMIN_PASSWORD` and the EmailJS settings you want to use.
 3. In one terminal run `npm run server` to start the API at `http://localhost:3001`.
 4. In a second terminal run `npm install` and `npm run dev`.
 5. Open the local URL printed by Vite.
@@ -36,11 +36,18 @@ The API creates `data/barbershop.json` locally when Supabase is not configured. 
 - Owner routes require an eight-hour bearer session obtained with `ADMIN_PASSWORD`.
 - The Vite development server forwards `/api` requests to port 3001.
 - Production uses same-origin `/api` routes on the Vercel domain; `localhost:3001` is only for local development.
-- Transactional emails use the Resend REST API when its environment variables are configured.
+- Transactional emails use the EmailJS REST API from the server. EmailJS credentials stay server-side; configure its service, template and public key, with the private key recommended for server requests.
 
-For Vercel, create a Supabase project, run `supabase/schema.sql` in its SQL editor, and configure `SUPABASE_URL` plus either `SUPABASE_SECRET_KEY` (preferred) or `SUPABASE_SECRET_KEY` (legacy) in the Vercel project settings. If both are set, `SUPABASE_SECRET_KEY` takes precedence. Also configure `ADMIN_PASSWORD`, `AUTH_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, and `SHOP_NOTIFICATION_EMAIL`. Use a sender address from a domain verified with Resend. The local JSON store is for development only.
+For EmailJS, create an email service and template. Set the template **To Email** field to `{{to_email}}`, its **Subject** to `{{subject}}`, and its HTML content to `{{{html_content}}}`. The app generates and HTML-escapes booking content before passing it to the template. It also passes a plain text `{{message}}` value for templates that use a text alternative. Configure `EMAILJS_SERVICE_ID`, `EMAILJS_TEMPLATE_ID`, `EMAILJS_PUBLIC_KEY`, `EMAILJS_PRIVATE_KEY`, and `SHOP_NOTIFICATION_EMAIL` in `.env` and Vercel. Never use `VITE_` prefixes for private credentials.
+
+For Vercel, create a Supabase project, run `supabase/schema.sql` in its SQL editor, and configure `SUPABASE_URL` plus either `SUPABASE_SECRET_KEY` (preferred) or `SUPABASE_SERVICE_ROLE_KEY` (legacy) in the Vercel project settings. If both are set, `SUPABASE_SECRET_KEY` takes precedence. Also configure `ADMIN_PASSWORD`, `AUTH_SECRET`, and the EmailJS variables above. The local JSON store is for development only.
 
 After the database and environment variables are configured, install the Vercel CLI, run `vercel login`, link this project with `vercel link`, then deploy with `vercel --prod`.
+
+## Tests and CI/CD
+Run `npm test` for the Node.js unit and API integration tests, then `npm run build` for TypeScript and production-bundle validation. GitHub Actions runs both checks on pushes and pull requests to `main`.
+
+The tests use mocked EmailJS requests and isolated temporary booking storage. They do not send real email, need Supabase credentials, or modify production data.
 
 ## Production build
 Run `npm run build`. The output is generated in `dist/`.
@@ -60,7 +67,7 @@ Run `npm run build`. The output is generated in `dist/`.
 
 ## Remaining production work
 
-- Set up Supabase and Resend for the client and add their production secrets to Vercel.
+- Set up Supabase and EmailJS for the client and add their production environment variables to Vercel.
 - Add email delivery retry visibility, request rate limiting, and operational monitoring.
 - Replace all placeholder business details, opening hours, prices, staff, testimonials and images with client-approved material.
 - Replace the demo map location and social links.

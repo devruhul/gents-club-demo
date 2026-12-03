@@ -20,14 +20,14 @@ import { TrustStrip } from './components/sections/TrustStrip'
 
 function emailFailureHelp(reason?: string) {
   switch (reason) {
-    case 'missing_configuration': return 'Set RESEND_API_KEY and EMAIL_FROM in Vercel, then redeploy.'
-    case 'invalid_api_key': return 'Resend rejected the API key; check RESEND_API_KEY in Vercel.'
-    case 'sender_not_verified': return 'Verify the EMAIL_FROM domain in Resend and set that sender in Vercel.'
-    case 'invalid_email_or_sender': return 'Check the sender and customer email addresses in Resend.'
-    case 'rate_limited': return 'Resend is rate limiting email; try again later.'
+    case 'missing_configuration': return 'Set the EmailJS service, template and public key in Vercel, then redeploy.'
+    case 'invalid_credentials': return 'EmailJS rejected its credentials; check the EmailJS public and private keys in Vercel.'
+    case 'account_rejected': return 'EmailJS rejected the account or template request; check your EmailJS settings.'
+    case 'invalid_template_or_recipient': return 'Check the EmailJS template fields and customer email address.'
+    case 'rate_limited': return 'EmailJS is rate limiting email; try again shortly.'
     case 'network_error':
-    case 'provider_unavailable': return 'Resend is temporarily unavailable; try again later.'
-    default: return 'Check the backend logs and Resend account for details.'
+    case 'provider_unavailable': return 'EmailJS is temporarily unavailable; try again later.'
+    default: return 'Check the backend logs and EmailJS account for details.'
   }
 }
 
