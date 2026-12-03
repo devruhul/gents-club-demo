@@ -57,6 +57,8 @@ function templateParams({ to, subject, html, text, booking }) {
     email: to,
     to_email: to,
     subject,
+    website_link: 'https://gents-club-demo.vercel.app/',
+    logo_url: 'https://gents-club-demo.vercel.app/favicon.svg',
     html_content: html,
     message: text,
     order_id: orderId,
@@ -79,7 +81,7 @@ function failureReason(status) {
   return 'provider_rejected'
 }
 
-export async function sendEmail({ to, subject, html, text }) {
+export async function sendEmail({ to, subject, html, text, booking }) {
   const serviceId = process.env.EMAILJS_SERVICE_ID
   const templateId = process.env.EMAILJS_TEMPLATE_ID
   const publicKey = process.env.EMAILJS_PUBLIC_KEY
@@ -96,7 +98,7 @@ export async function sendEmail({ to, subject, html, text }) {
           template_id: templateId,
           user_id: publicKey,
           ...(privateKey ? { accessToken: privateKey } : {}),
-          template_params: templateParams({ to, subject, html, text, booking: arguments[0]?.booking }),
+          template_params: templateParams({ to, subject, html, text, booking }),
         }),
       })
       if (!response.ok) {
@@ -125,6 +127,7 @@ export async function sendBookingEmail(booking, kind) {
     subject: `${subject} · The Gent's Club`,
     html: emailMarkup(subject, message, booking),
     text: `${message}\n\n${booking.service} with ${booking.barber}\n${booking.date} at ${prettyTime(booking.time)}\n\nThe Gent's Club`,
+    booking,
   })
 }
 
@@ -136,6 +139,7 @@ export async function sendShopBookingAlert(booking) {
     subject: `New appointment request: ${booking.name} · ${booking.date} ${prettyTime(booking.time)}`,
     html: emailMarkup('New booking request', 'A customer has requested an appointment.', booking, true),
     text: `${booking.name} requested ${booking.service} with ${booking.barber} on ${booking.date} at ${prettyTime(booking.time)}. Phone: ${booking.phone}. Email: ${booking.email}.`,
+    booking,
   })
 }
 

@@ -48,7 +48,18 @@ test('EmailJS success sends expected template data without returning credentials
     template_id: 'template_test',
     user_id: 'public_test',
     accessToken: 'private_test',
-    template_params: { to_email: 'customer@example.test', subject: 'Confirmed', html_content: '<p>Confirmed</p>', message: 'Confirmed' },
+    template_params: {
+      email: 'customer@example.test',
+      to_email: 'customer@example.test',
+      subject: 'Confirmed',
+      website_link: 'https://gents-club-demo.vercel.app/',
+      logo_url: 'https://gents-club-demo.vercel.app/favicon.svg',
+      html_content: '<p>Confirmed</p>',
+      message: 'Confirmed',
+      order_id: 'EMAIL-TEST',
+      orders: [{ image_url: 'https://gents-club-demo.vercel.app/favicon.svg', name: 'EmailJS delivery test', units: 1, price: '0.00' }],
+      cost: { shipping: '0.00', tax: '0.00', total: '0.00' },
+    },
   })
 })
 
@@ -70,12 +81,17 @@ test('booking confirmation escapes customer-provided content before sending HTML
   }
   const result = await sendBookingEmail({
     email: 'customer@example.test', name: 'Customer', phone: '123', service: '<script>alert(1)</script>',
-    barber: 'Alex', date: '2030-01-01', time: '13:30',
+    barber: 'Alex', date: '2030-01-01', time: '13:30', id: 'booking-123', emailServicePrice: 28,
   }, 'confirmed')
   assert.equal(result.status, 'sent')
   assert.equal(requestBody.template_params.subject.includes('confirmed'), true)
   assert.equal(requestBody.template_params.html_content.includes('&lt;script&gt;'), true)
   assert.equal(requestBody.template_params.html_content.includes('<script>'), false)
+  assert.equal(requestBody.template_params.email, 'customer@example.test')
+  assert.equal(requestBody.template_params.order_id, 'booking-123')
+  assert.equal(requestBody.template_params.orders[0].name, '<script>alert(1)</script> with Alex · 2030-01-01 at 1:30 PM')
+  assert.equal(requestBody.template_params.orders[0].price, '28.00')
+  assert.deepEqual(requestBody.template_params.cost, { shipping: '0.00', tax: '0.00', total: '28.00' })
 })
 
 test('test-email destination is the configured shop notification address', async () => {
@@ -86,6 +102,7 @@ test('test-email destination is the configured shop notification address', async
     return new Response('OK', { status: 200 })
   }
   assert.deepEqual(await sendTestEmail(), { status: 'sent' })
+  assert.equal(requestBody.template_params.email, 'shop@example.test')
   assert.equal(requestBody.template_params.to_email, 'shop@example.test')
   assert.match(requestBody.template_params.message, /EmailJS/)
 })

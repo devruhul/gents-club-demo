@@ -32,6 +32,15 @@ function emailFailureMessage(reason) {
   }
 }
 
+async function withEmailServicePrice(booking) {
+  try {
+    const service = (await getServices()).find(item => item.name === booking.service)
+    return { ...booking, emailServicePrice: service?.price ?? 0 }
+  } catch {
+    return { ...booking, emailServicePrice: 0 }
+  }
+}
+
 export async function handleApiRequest(request) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204 })
   const url = new URL(request.url)
@@ -40,7 +49,7 @@ export async function handleApiRequest(request) {
     return json(
       {
         error:
-          "Production database is not configured. Set SUPABASE_URL and either SUPABASE_SECRET_KEY or SUPABASE_SECRET_KEY in Vercel.",
+          "Production database is not configured. Set SUPABASE_URL and either SUPABASE_SECRET_KEY or SUPABASE_SERVICE_ROLE_KEY in Vercel.",
       },
       503,
     );
@@ -70,7 +79,8 @@ export async function handleApiRequest(request) {
         service: input.service, barber: input.barber || 'Any available barber', date: input.date,
         time: input.time, notes: String(input.notes || '').trim(),
       })
-      const results = await Promise.allSettled([sendBookingEmail(booking, 'request'), sendShopBookingAlert(booking)])
+      const emailBooking = await withEmailServicePrice(booking)
+      const results = await Promise.allSettled([sendBookingEmail(emailBooking, 'request'), sendShopBookingAlert(emailBooking)])
       const emailStatuses = results.map(result => result.status === 'fulfilled' ? result.value.status : 'failed')
       if (emailStatuses.includes('failed')) console.error('A booking notification could not be delivered.')
       return json({ ...booking, emailNotification: emailStatuses[0], shopNotification: emailStatuses[1] }, 201)
@@ -97,19 +107,20 @@ export async function handleApiRequest(request) {
       const previous = await getBooking(id)
       if (!previous) return json({ error: 'Booking not found.' }, 404)
       const booking = await updateBooking(id, input)
+      const emailBooking = await withEmailServicePrice(booking)
       const scheduleChanged = ['date', 'time', 'service', 'barber'].some(field => input[field] !== undefined && input[field] !== previous[field])
       let emailNotification = 'not_needed'
       let emailFailureReason
       if (booking.email && input.status === 'Confirmed' && previous.status !== 'Confirmed') {
-        const result = await sendBookingEmail(booking, 'confirmed')
+        const result = await sendBookingEmail(emailBooking, 'confirmed')
         emailNotification = result.status
         emailFailureReason = result.reason
       } else if (booking.email && input.status === 'Cancelled' && previous.status !== 'Cancelled') {
-        const result = await sendBookingEmail(booking, 'cancelled')
+        const result = await sendBookingEmail(emailBooking, 'cancelled')
         emailNotification = result.status
         emailFailureReason = result.reason
       } else if (booking.email && scheduleChanged && booking.status === 'Confirmed') {
-        const result = await sendBookingEmail(booking, 'rescheduled')
+        const result = await sendBookingEmail(emailBooking, 'rescheduled')
         emailNotification = result.status
         emailFailureReason = result.reason
       }
