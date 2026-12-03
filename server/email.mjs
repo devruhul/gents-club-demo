@@ -45,6 +45,31 @@ function queueSend(send) {
   return result
 }
 
+function templateParams({ to, subject, html, text, booking }) {
+  const amount = Number.isFinite(Number(booking?.emailServicePrice)) ? Number(booking.emailServicePrice) : 0
+  const appointmentLine = booking
+    ? `${booking.service} with ${booking.barber} · ${booking.date} at ${prettyTime(booking.time)}`
+    : 'EmailJS delivery test'
+  const orderId = booking?.id || 'EMAIL-TEST'
+  return {
+    // `email` matches the supplied template footer and can also be used as its To Email.
+    // Keep `to_email` as an alias for existing EmailJS templates.
+    email: to,
+    to_email: to,
+    subject,
+    html_content: html,
+    message: text,
+    order_id: orderId,
+    orders: [{
+      image_url: 'https://gents-club-demo.vercel.app/favicon.svg',
+      name: appointmentLine,
+      units: 1,
+      price: amount.toFixed(2),
+    }],
+    cost: { shipping: '0.00', tax: '0.00', total: amount.toFixed(2) },
+  }
+}
+
 function failureReason(status) {
   if (status === 401) return 'invalid_credentials'
   if (status === 403) return 'account_rejected'
@@ -71,7 +96,7 @@ export async function sendEmail({ to, subject, html, text }) {
           template_id: templateId,
           user_id: publicKey,
           ...(privateKey ? { accessToken: privateKey } : {}),
-          template_params: { to_email: to, subject, html_content: html, message: text },
+          template_params: templateParams({ to, subject, html, text, booking: arguments[0]?.booking }),
         }),
       })
       if (!response.ok) {
